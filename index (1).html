@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMED – Community of Ocean Modelling</title>
+<meta name="description" content="COMED (Community of Ocean Modelling): komunitas pemodelan numerik oseanografi. Lihat proyek kami di peta Indonesia.">
+<meta name="theme-color" content="#071d44">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%230f3d85'/%3E%3Cpath d='M7 26c3-4 6-4 9 0s6 4 9 0 5-3 8-1' fill='none' stroke='%238fd3f6' stroke-width='2'/%3E%3Cpath d='M20 9L10 20M20 9l10 11M10 20h20' fill='none' stroke='%238fd3f6' stroke-width='1.4'/%3E%3Ccircle cx='20' cy='9' r='3' fill='%23ffc531'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --navy-950:#04122b; --navy-900:#071d44; --navy-800:#0a2a5e; --navy-700:#0f3d85;
+  --sky-500:#1fa0e0; --sky-400:#46b6ee; --sky-300:#8fd3f6; --sky-100:#e6f4fd; --sky-50:#f4faff;
+  --sun:#ffc531; --sun-600:#e8aa0a;
+  --ink:#0b1f3f; --muted:#52668a; --line:#d9e6f3;
+  --shadow:0 14px 40px rgba(10,42,94,.10);
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mesh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M0 0H72M0 0V72M0 0L72 72' stroke='%232ea8e6' stroke-opacity='.2' fill='none'/%3E%3C/svg%3E");
+  --mesh-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M0 0H72M0 0V72M0 0L72 72' stroke='%238fd3f6' stroke-opacity='.12' fill='none'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);color:var(--ink);background:#fff;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+svg{display:block}
+.wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+.view{display:none}
+body[data-view="home"] #v-home,body[data-view="proyek"] #v-proyek{display:block}
+body[data-view="proyek"] .fab{display:none}
+
+/* ---------- navbar (melayang) ---------- */
+.nav{position:fixed;z-index:1000;top:16px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 32px));
+  display:flex;align-items:center;gap:14px;padding:9px 12px 9px 16px;border-radius:999px;
+  background:rgba(7,29,68,.62);border:1px solid rgba(143,211,246,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 10px 30px rgba(4,18,43,.25)}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;flex:none}
+.brand svg{width:38px;height:38px}
+.brand b{display:block;font-size:1.05rem;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.brand small{display:block;font-size:.66rem;color:var(--sky-300);letter-spacing:.02em;line-height:1.2}
+.links{display:flex;gap:4px;margin-left:auto}
+.links a{color:rgba(255,255,255,.88);font-weight:600;font-size:.9rem;padding:8px 16px;border-radius:999px;transition:.2s}
+.links a:hover{background:rgba(255,255,255,.1)}
+.links a.active{background:var(--sky-500);color:#fff;box-shadow:0 4px 14px rgba(31,160,224,.45)}
+.nav .join{background:var(--sun);color:#3a2a00;font-weight:700;font-size:.88rem;padding:9px 20px;border-radius:999px;flex:none;transition:.2s}
+.nav .join:hover{background:#ffd45c;transform:translateY(-1px)}
+.menu-btn{display:none;color:#fff;width:40px;height:40px;border-radius:50%;margin-left:auto;place-items:center}
+.menu-btn:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;color:#fff;overflow:hidden;
+  background:radial-gradient(1100px 620px at 50% -10%,#14509f 0%,transparent 60%),linear-gradient(180deg,var(--navy-900),var(--navy-950))}
+#mesh{position:absolute;inset:0;width:100%;height:100%;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.35),#000 60%);mask-image:linear-gradient(180deg,rgba(0,0,0,.35),#000 60%)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 45% at 50% 42%,rgba(4,18,43,.62),transparent 70%)}
+.hero-in{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:130px 0 40px}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:9px 20px;border-radius:999px;background:rgba(143,211,246,.12);
+  border:1px solid rgba(143,211,246,.32);font-style:italic;font-weight:600;font-size:.92rem;color:#d8efff}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(255,197,49,.25)}
+.hero h1{margin-top:26px;font-size:clamp(2.6rem,7.4vw,5.6rem);font-weight:800;line-height:1.04;letter-spacing:-.025em}
+.hero h1 span{background:linear-gradient(90deg,var(--sky-300),#fff 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{margin:22px auto 0;max-width:640px;color:#cfe3f5;font-size:clamp(1rem,1.6vw,1.18rem)}
+.cta-row{margin-top:34px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:999px;font-weight:700;font-size:.98rem;transition:.22s}
+.btn-sun{background:var(--sun);color:#3a2a00;box-shadow:0 10px 26px rgba(255,197,49,.3)}
+.btn-sun:hover{background:#ffd45c;transform:translateY(-2px)}
+.btn-ghost{border:1.5px solid rgba(255,255,255,.4);color:#fff;background:rgba(255,255,255,.06)}
+.btn-ghost:hover{background:rgba(255,255,255,.14)}
+.btn-navy{background:var(--navy-800);color:#fff}
+.btn-navy:hover{background:var(--navy-700);transform:translateY(-2px)}
+.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);max-width:720px;width:calc(100% - 40px);margin:0 auto 38px;
+  background:rgba(7,29,68,.5);border:1px solid rgba(143,211,246,.2);border-radius:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.stats div{padding:18px 12px;text-align:center}
+.stats div+div{border-left:1px solid rgba(143,211,246,.18)}
+.stats b{display:block;font-size:2rem;font-weight:800;line-height:1.1;color:#fff}
+.stats small{color:var(--sky-300);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+
+/* ---------- section umum ---------- */
+.section{position:relative;padding:100px 0;scroll-margin-top:60px}
+.section.tint{background:var(--sky-50)}
+.section.tint::before,.section.meshbg::before{content:"";position:absolute;inset:0;background:var(--mesh);pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);mask-image:linear-gradient(180deg,transparent,#000 40%,transparent)}
+.section>.wrap{position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sky-500)}
+.eyebrow::before{content:"";width:12px;height:12px;background:var(--sun);transform:rotate(45deg);border-radius:2px}
+h2.title{margin-top:12px;font-size:clamp(1.8rem,3.6vw,2.7rem);line-height:1.15;font-weight:800;color:var(--navy-800);letter-spacing:-.015em}
+.sub{color:var(--muted);margin-top:14px;max-width:620px}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}.center .eyebrow{justify-content:center}
+
+/* tentang */
+.about{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.about p{margin-top:18px;color:#34496b}
+.checks{margin-top:22px;display:grid;gap:12px;list-style:none}
+.checks li{display:flex;gap:12px;align-items:flex-start;font-weight:600;color:var(--navy-800)}
+.checks li svg{flex:none;margin-top:3px;width:22px;height:22px;padding:4px;border-radius:50%;background:var(--sun);color:#3a2a00}
+.flow{position:relative;overflow:hidden;border-radius:26px;padding:34px 32px;color:#fff;
+  background:linear-gradient(160deg,var(--navy-800),var(--navy-950));box-shadow:0 24px 60px rgba(7,29,68,.3)}
+.flow::before{content:"";position:absolute;inset:0;background:var(--mesh-dark)}
+.flow h3{position:relative;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sky-300);margin-bottom:12px}
+.flow ol{position:relative;list-style:none}
+.flow li{position:relative;display:flex;gap:16px;padding:13px 0}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:19px;top:52px;bottom:-8px;width:2px;background:linear-gradient(var(--sky-400),transparent)}
+.flow .n{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;
+  border:1.5px solid var(--sky-400);color:var(--sky-300);background:rgba(7,29,68,.8)}
+.flow li:last-child .n{background:var(--sun);border-color:var(--sun);color:#3a2a00}
+.flow b{display:block;font-size:1.02rem}
+.flow span{color:#b9d4ec;font-size:.9rem;line-height:1.5;display:block}
+
+/* fokus */
+.grid-5{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.fcard{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;transition:.25s;overflow:hidden}
+.fcard::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--sun);transform:scaleX(0);transform-origin:left;transition:.3s}
+.fcard:hover{transform:translateY(-5px);border-color:var(--sky-300);box-shadow:var(--shadow)}
+.fcard:hover::before{transform:scaleX(1)}
+.ico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:var(--sky-100);color:var(--sky-500);margin-bottom:16px}
+.fcard h3{font-size:1.05rem;color:var(--navy-800);line-height:1.3}
+.fcard p{margin-top:8px;color:var(--muted);font-size:.9rem;flex:1}
+.fcard .more{margin-top:18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:.85rem;color:var(--sky-500)}
+
+/* kegiatan */
+.band{position:relative;background:linear-gradient(180deg,var(--navy-900),var(--navy-950));color:#fff;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background:var(--mesh-dark)}
+.band .title{color:#fff}.band .sub{color:#b9d4ec}
+.acts{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px}
+.act{padding:26px 24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(143,211,246,.18);transition:.25s}
+.act:hover{background:rgba(255,255,255,.09);border-color:var(--sky-400)}
+.act .num{font-size:2.2rem;font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--sky-400)}
+.act h3{margin-top:16px;font-size:1.08rem}
+.act p{margin-top:8px;color:#b9d4ec;font-size:.9rem}
+.band .cta-row{justify-content:center;margin-top:44px}
+
+/* kontak */
+.contacts{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.ccard{display:flex;gap:16px;align-items:center;padding:22px;border-radius:20px;background:#fff;border:1px solid var(--line);transition:.25s}
+.ccard:hover{transform:translateY(-4px);border-color:var(--sky-300);box-shadow:var(--shadow)}
+.ccard .ico{margin:0;flex:none}
+.ccard small{display:block;color:var(--muted);font-weight:600;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.ccard b{color:var(--navy-800);word-break:break-word}
+.addr{margin-top:18px;display:flex;gap:14px;align-items:flex-start;padding:22px;border-radius:20px;background:var(--navy-800);color:#e6f4fd}
+.addr svg{flex:none;color:var(--sun);margin-top:2px}
+.addr b{color:#fff;display:block}
+
+/* footer */
+footer{background:var(--navy-950);color:#9db8d3;padding:44px 0 30px;font-size:.9rem}
+.foot{display:flex;gap:28px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+footer .links2{display:flex;gap:22px;flex-wrap:wrap}
+footer .links2 a:hover{color:#fff}
+footer hr{border:0;border-top:1px solid rgba(143,211,246,.14);margin:26px 0 18px}
+
+/* ---------- tombol hubungi ---------- */
+.fab{position:fixed;z-index:900;right:22px;bottom:22px;display:flex;align-items:center;gap:10px;padding:13px 22px;border-radius:999px;
+  background:var(--sky-500);color:#fff;font-weight:700;box-shadow:0 12px 30px rgba(31,160,224,.45);transition:.2s}
+.fab:hover{background:var(--navy-700);transform:translateY(-2px)}
+
+/* ---------- halaman proyek ---------- */
+.phero{position:relative;color:#fff;overflow:hidden;padding:140px 0 56px;
+  background:radial-gradient(900px 400px at 80% 0,#14509f 0,transparent 60%),linear-gradient(180deg,var(--navy-900),var(--navy-800))}
+.phero::before{content:"";position:absolute;inset:0;background:var(--mesh-dark)}
+.phero .wrap{position:relative}
+.phero h1{margin-top:12px;font-size:clamp(2rem,4.8vw,3.4rem);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.phero p{margin-top:14px;max-width:660px;color:#cfe3f5}
+.demo{background:#fff6d6;border-bottom:1px solid #f3dd91;color:#5b4300;font-size:.88rem;font-weight:600;padding:10px 0}
+.demo .wrap{display:flex;gap:10px;align-items:center}
+.pbody{padding:34px 0 90px;background:linear-gradient(180deg,var(--sky-50),#fff)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);
+  font-weight:700;font-size:.85rem;color:var(--navy-800);transition:.2s}
+.chip:hover{border-color:var(--sky-400)}
+.chip.on{background:var(--navy-800);border-color:var(--navy-800);color:#fff}
+.chip em{font-style:normal;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--sky-100);color:var(--navy-700)}
+.chip.on em{background:var(--sun);color:#3a2a00}
+.explorer{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.mapcard,.panel{border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.mapcard{position:relative}
+#map{height:690px;background:#dbeaf5;font-family:var(--font)}
+.legend{position:absolute;z-index:500;left:14px;bottom:14px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.94);
+  border:1px solid var(--line);font-size:.78rem;font-weight:600;color:var(--navy-800);display:grid;gap:5px;box-shadow:0 6px 18px rgba(7,29,68,.12)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend .d1{width:12px;height:12px;border-radius:50%;background:var(--sun);border:2.5px solid var(--navy-800)}
+.legend .d2{width:14px;height:10px;border:2px dashed var(--navy-800);background:rgba(31,160,224,.15)}
+.panel{height:690px;overflow:auto;padding:22px}
+.panel h4{margin:22px 0 10px;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sky-500)}
+.phead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.phead b{font-size:1.05rem;color:var(--navy-800)}
+.phead small{color:var(--muted);font-weight:600}
+.pcard{width:100%;display:flex;gap:14px;text-align:left;padding:14px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:#fff;transition:.2s}
+.pcard:hover,.pcard.hot{border-color:var(--sky-400);background:var(--sky-50);transform:translateX(3px)}
+.pc-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--sky-100);color:var(--sky-500)}
+.pc-body b{display:block;color:var(--navy-800);line-height:1.35}
+.pc-body small{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:.8rem;margin-top:3px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.tags i,.st,.catbadge,.ex{font-style:normal;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--sky-100);color:var(--navy-700)}
+.st.s-run{background:#fff0bd;color:#6d4e00}
+.st.s-done{background:#d9f3e4;color:#14633a}
+.ex{background:#eee;color:#555}
+.empty{padding:30px 10px;color:var(--muted);text-align:center}
+.back{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:.85rem;color:var(--sky-500);padding:6px 0 14px}
+.back:hover{color:var(--navy-700)}
+.d-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.catbadge{display:inline-flex;align-items:center;gap:6px}
+.panel h3{margin-top:14px;font-size:1.35rem;line-height:1.25;color:var(--navy-800)}
+.loc{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted);font-size:.9rem;font-weight:600}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.meta div{padding:12px;border-radius:14px;background:var(--sky-50);border:1px solid var(--line)}
+.meta small{display:block;color:var(--muted);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.meta b{font-size:.88rem;color:var(--navy-800);line-height:1.3;display:block;margin-top:2px}
+.sum{color:#34496b;font-size:.95rem}
+.tasks{list-style:none;counter-reset:t}
+.tasks li{counter-increment:t;display:flex;gap:12px;padding:9px 0;font-size:.92rem;color:#34496b}
+.tasks li::before{content:counter(t);flex:none;width:24px;height:24px;border-radius:50%;background:var(--navy-800);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.outs{list-style:none;display:grid;gap:8px}
+.outs li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:.9rem;color:var(--navy-800);font-weight:600}
+.outs .bd{flex:none;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:var(--sun);color:#3a2a00}
+.outs a{margin-left:auto;color:var(--sky-500);display:flex}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools i{font-style:normal;font-weight:700;font-size:.8rem;padding:5px 12px;border-radius:10px;background:var(--navy-800);color:#fff}
+.note{margin-top:20px;padding:12px 14px;border-radius:12px;background:var(--sky-50);border:1px dashed var(--sky-300);color:var(--muted);font-size:.8rem}
+
+/* peta: penanda */
+.pinwrap{background:none;border:0}
+.pin{position:relative;display:block;width:18px;height:18px;border-radius:50%;background:var(--sun);border:3px solid var(--navy-800);
+  box-shadow:0 2px 8px rgba(4,18,43,.4);transition:.2s}
+.pin::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(255,197,49,.7);animation:ping 2.2s ease-out infinite}
+.pin.sel{background:var(--sky-400);transform:scale(1.35)}
+@keyframes ping{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.leaflet-tooltip{font-family:var(--font);font-weight:700;color:var(--navy-800);border-radius:10px;border:1px solid var(--line);box-shadow:0 6px 16px rgba(7,29,68,.15)}
+.leaflet-control-zoom a{color:var(--navy-800)!important}
+
+/* ---------- responsif ---------- */
+@media(max-width:960px){
+  .links{display:none;position:absolute;top:calc(100% + 10px);left:0;right:0;flex-direction:column;padding:12px;border-radius:22px;
+    background:rgba(7,29,68,.96);border:1px solid rgba(143,211,246,.22)}
+  .nav.open .links{display:flex}
+  .links a{padding:12px 16px}
+  .menu-btn{display:grid}
+  .nav .join{display:none}
+  .about{grid-template-columns:1fr;gap:36px}
+  .explorer{grid-template-columns:1fr}
+  #map{height:440px}
+  .panel{height:auto;max-height:none;overflow:visible}
+  .section{padding:76px 0}
+}
+@media(max-width:560px){
+  .brand small{display:none}
+  .stats b{font-size:1.5rem}
+  .meta{grid-template-columns:1fr 1fr}
+  .fab span{display:none}
+  .fab{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-view="home">
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav" id="nav">
+  <a class="brand" href="#/" aria-label="COMED beranda">
+    <!-- Logo sementara. Ganti dengan <img src="logo.png" alt="COMED"> jika sudah ada logo resmi -->
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0f3d85" stroke="#8fd3f6" stroke-width="1.5"/><path d="M7 26c3-4 6-4 9 0s6 4 9 0 5-3 8-1" fill="none" stroke="#8fd3f6" stroke-width="2" stroke-linecap="round"/><path d="M20 9L10 20M20 9l10 11M10 20h20" fill="none" stroke="#8fd3f6" stroke-width="1.3" stroke-linecap="round"/><circle cx="20" cy="9" r="3" fill="#ffc531"/></svg>
+    <span><b>COMED</b><small>Community of Ocean Modelling</small></span>
+  </a>
+  <nav class="links" id="links">
+    <a href="#/" data-k="home">Beranda</a>
+    <a href="#/tentang" data-k="tentang">Tentang</a>
+    <a href="#/fokus" data-k="fokus">Fokus Riset</a>
+    <a href="#/proyek" data-k="proyek">Proyek</a>
+    <a href="#/kontak" data-k="kontak">Kontak</a>
+  </nav>
+  <a class="join" id="joinBtn" href="#/kontak">Bergabung</a>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+
+<!-- ================= BERANDA ================= -->
+<main class="view" id="v-home">
+  <section class="hero" id="hero">
+    <canvas id="mesh" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+      <span class="pill"><i></i>“make a simple think of the ocean”</span>
+      <h1>Community of<br><span>Ocean Modelling</span></h1>
+      <p class="lead">Komunitas mahasiswa dan peneliti yang belajar, berbagi, dan mengerjakan proyek pemodelan numerik oseanografi di perairan Indonesia.</p>
+      <div class="cta-row">
+        <a class="btn btn-sun" href="#/proyek">Lihat Proyek Kami <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-ghost" href="#/tentang">Tentang Kami</a>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="section" id="tentang">
+    <div class="wrap about">
+      <div>
+        <span class="eyebrow">Tentang Kami</span>
+        <h2 class="title">Belajar memodelkan laut, bersama-sama</h2>
+        <p>COMED (Community of Ocean Modelling) adalah komunitas mahasiswa dan peneliti yang berfokus pada pemodelan numerik oseanografi. Kami belajar menyusun model dari awal, mulai dari mengolah data lapangan dan membangun grid hingga memvalidasi hasil simulasi, lalu menerapkannya pada kasus nyata di perairan Indonesia.</p>
+        <ul class="checks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Belajar bertahap dari dasar hingga mengerjakan proyek nyata</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Berbagi metode, skrip, dan pengalaman validasi model</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Mendokumentasikan setiap proyek: tugas, proses, dan output</li>
+        </ul>
+      </div>
+      <div class="flow">
+        <h3>Alur Kerja Pemodelan</h3>
+        <ol id="flow"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="fokus">
+    <div class="wrap center">
+      <span class="eyebrow">Fokus Riset</span>
+      <h2 class="title">Bidang yang kami kerjakan</h2>
+      <p class="sub">Pilih bidang untuk melihat proyek terkait di peta.</p>
+      <div class="grid-5" id="focus" style="text-align:left"></div>
+    </div>
+  </section>
+
+  <section class="section band" id="kegiatan">
+    <div class="wrap center">
+      <span class="eyebrow" style="color:var(--sky-300)">Kegiatan</span>
+      <h2 class="title">Cara kami tumbuh sebagai komunitas</h2>
+      <p class="sub">Dari kelas dasar sampai proyek kolaborasi di wilayah nyata.</p>
+      <div class="acts" id="acts" style="text-align:left"></div>
+      <div class="cta-row"><a class="btn btn-sun" href="#/kontak">Bergabung dengan COMED</a></div>
+    </div>
+  </section>
+
+  <section class="section" id="kontak">
+    <div class="wrap center">
+      <span class="eyebrow">Kontak</span>
+      <h2 class="title">Hubungi Kami</h2>
+      <p class="sub">Punya pertanyaan, ingin bergabung, atau berkolaborasi? Kami terbuka.</p>
+      <div class="contacts" id="contacts" style="text-align:left"></div>
+      <div class="addr" id="addr" style="text-align:left"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= PROYEK ================= -->
+<main class="view" id="v-proyek">
+  <section class="phero">
+    <div class="wrap">
+      <span class="eyebrow" style="color:var(--sky-300)">Proyek</span>
+      <h1>Peta Proyek COMED</h1>
+      <p>Jelajahi wilayah yang telah kami kerjakan. Pilih penanda di peta atau daftar di samping untuk melihat rincian, tugas, dan output setiap proyek.</p>
+    </div>
+  </section>
+  <div class="demo" id="demo" hidden><div class="wrap">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+    Data proyek yang tampil saat ini adalah contoh. Ganti dengan proyek asli di berkas data.js.</div></div>
+  <section class="pbody">
+    <div class="wrap">
+      <div class="filters" id="filters"></div>
+      <div class="explorer">
+        <div class="mapcard">
+          <div id="map"></div>
+          <div class="legend"><span><i class="d1"></i>Lokasi proyek</span><span><i class="d2"></i>Domain model dan mesh</span></div>
+        </div>
+        <aside class="panel" id="panel" aria-live="polite"></aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0f3d85" stroke="#8fd3f6" stroke-width="1.5"/><path d="M7 26c3-4 6-4 9 0s6 4 9 0 5-3 8-1" fill="none" stroke="#8fd3f6" stroke-width="2" stroke-linecap="round"/><path d="M20 9L10 20M20 9l10 11M10 20h20" fill="none" stroke="#8fd3f6" stroke-width="1.3" stroke-linecap="round"/><circle cx="20" cy="9" r="3" fill="#ffc531"/></svg>
+        <span><b>COMED</b><small>Community of Ocean Modelling</small></span>
+      </div>
+      <div class="links2"><a href="#/">Beranda</a><a href="#/tentang">Tentang</a><a href="#/fokus">Fokus Riset</a><a href="#/proyek">Proyek</a><a href="#/kontak">Kontak</a></div>
+    </div>
+    <hr>
+    <div>© <span id="yr"></span> COMED – Community of Ocean Modelling. Universitas Diponegoro.</div>
+  </div>
+</footer>
+
+<a class="fab" id="fab" href="#" target="_blank" rel="noopener">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Hubungi Kami</span>
+</a>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+'use strict';
+const CFG = window.COMED_CONFIG || {}, CATS = window.COMED_CATEGORIES || [], PROJ = window.COMED_PROJECTS || [];
+const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId = Object.fromEntries(PROJ.map(p=>[p.id,p]));
+
+/* ---------- ikon ---------- */
+const IC = {
+  waves:'<path d="M2 7c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-2"/><path d="M2 13c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-2"/><path d="M2 19c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-2"/>',
+  breakwater:'<path d="M3 15c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/><path d="M5 21h14l-2-4H7z"/><path d="M12 3v4"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+  drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  dot:'<circle cx="12" cy="12" r="6"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  link:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+};
+const icon = (k,sz=24)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.dot}</svg>`;
+const catOf = n => CATS.find(c=>c.name===n) || {name:n,icon:'dot',desc:''};
+const stCls = s => /selesai/i.test(s) ? 's-done' : 's-run';
+
+/* ---------- isi Beranda ---------- */
+function renderHome(){
+  const prov = new Set(PROJ.map(p=>p.province)).size;
+  const outs = PROJ.reduce((a,p)=>a+(p.outputs||[]).length,0);
+  $('#stats').innerHTML = [[PROJ.length,'Proyek'],[prov,'Provinsi'],[outs,'Output']].map(([n,l])=>`<div><b>${n}</b><small>${l}</small></div>`).join('');
+
+  const flow = [
+    ['Data & Batimetri','Mengumpulkan data lapangan dan sekunder sebagai masukan model.'],
+    ['Grid / Mesh','Membangun jaring perhitungan dengan resolusi sesuai kebutuhan.'],
+    ['Simulasi','Menjalankan model hidrodinamika, gelombang, atau morfologi.'],
+    ['Kalibrasi & Validasi','Menguji hasil model terhadap data pengamatan.'],
+    ['Output & Analisis','Menyusun peta, grafik, animasi, dan laporan.']
+  ];
+  $('#flow').innerHTML = flow.map(([t,d],i)=>`<li><span class="n">${String(i+1).padStart(2,'0')}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+
+  $('#focus').innerHTML = CATS.map(c=>{
+    const n = PROJ.filter(p=>p.category===c.name).length;
+    return `<a class="fcard" href="#/proyek?k=${encodeURIComponent(c.name)}"><div class="ico">${icon(c.icon,26)}</div><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p><div class="more">${n} proyek ${icon('arrow',16)}</div></a>`;
+  }).join('');
+
+  const acts = [
+    ['Pelatihan Pemodelan','Pengenalan perangkat lunak dan alur kerja simulasi numerik.'],
+    ['Diskusi & Berbagi','Pertemuan rutin untuk membahas kendala, hasil, dan metode validasi.'],
+    ['Kuliah Tamu','Menghadirkan akademisi dan praktisi pemodelan pesisir dan laut.'],
+    ['Proyek Kolaborasi','Mengerjakan kajian di wilayah nyata bersama dosen dan mitra.']
+  ];
+  $('#acts').innerHTML = acts.map(([t,d],i)=>`<div class="act"><div class="num">${String(i+1).padStart(2,'0')}</div><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  $('#contacts').innerHTML = (CFG.contacts||[]).map(c=>`<a class="ccard" href="${esc(c.href)}" target="_blank" rel="noopener"><div class="ico">${icon(c.icon,24)}</div><div><small>${esc(c.label)}</small><b>${esc(c.value)}</b></div></a>`).join('');
+  $('#addr').innerHTML = `${icon('pin',24)}<div><b>Sekretariat</b>${esc(CFG.address||'')}</div>`;
+  $('#fab').href = CFG.whatsapp || '#';
+  $('#joinBtn').href = CFG.joinLink || '#/kontak';
+  $('#yr').textContent = new Date().getFullYear();
+}
+
+/* ---------- mesh numerik (kanvas hero) ---------- */
+function initMesh(){
+  const cv = $('#mesh'), ctx = cv.getContext('2d'), hero = $('#hero');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H=0,pts=[],edges=[],mouse={x:-9999,y:-9999},raf=0,visible=true;
+  const rnd = seed => () => (seed = (seed*16807)%2147483647)/2147483647;
+
+  function build(){
+    const dpr = Math.min(window.devicePixelRatio||1,2), r = cv.getBoundingClientRect();
+    W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sp = W<700 ? 62 : 80, cols = Math.ceil(W/sp)+2, rows = Math.max(8,Math.ceil(H/sp)+1), R = rnd(11);
+    pts = []; edges = [];
+    for(let j=0;j<=rows;j++){
+      const t = j/rows, y = H*(1-Math.pow(1-t,1.45));                 // grid makin rapat ke arah "pantai" (bawah)
+      const gap = H*(1.45*Math.pow(1-t,.45))/rows;
+      for(let i=0;i<=cols;i++){
+        const x = (i-1)*sp + (j%2?sp/2:0);
+        pts.push({bx:x+(R()-.5)*sp*.34, by:y+(R()-.5)*gap*.34, ph:R()*6.28, x:0, y:0});
+      }
+    }
+    const id=(i,j)=>j*(cols+1)+i;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      if(i<cols) edges.push([id(i,j),id(i+1,j)]);
+      if(j<rows){
+        edges.push([id(i,j),id(i,j+1)]);
+        const k = j%2 ? i+1 : i-1;
+        if(k>=0 && k<=cols) edges.push([id(i,j),id(k,j+1)]);
+      }
+    }
+  }
+
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){ p.x = p.bx+Math.sin(t*.0006+p.ph)*3; p.y = p.by+Math.cos(t*.0005+p.ph*1.3)*3; }
+    const hot=[];
+    ctx.beginPath();
+    for(const [a,b] of edges){
+      const A=pts[a],B=pts[b], mx=(A.x+B.x)/2, my=(A.y+B.y)/2;
+      const dm = Math.hypot(mx-mouse.x,my-mouse.y);
+      const wave = Math.pow(Math.max(0,Math.sin(mx*.006+my*.004-t*.0009)),10)*.32;
+      const extra = Math.max(wave, dm<190 ? (1-dm/190)*.75 : 0);
+      if(extra<.03){ ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); } else hot.push([A,B,extra]);
+    }
+    ctx.strokeStyle='rgba(143,211,246,.17)'; ctx.lineWidth=1; ctx.stroke();
+    for(const [A,B,e] of hot){
+      ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y);
+      ctx.strokeStyle=`rgba(143,211,246,${Math.min(.85,.17+e)})`; ctx.lineWidth=1+e*.8; ctx.stroke();
+    }
+    for(const p of pts){
+      const d = Math.hypot(p.x-mouse.x,p.y-mouse.y);
+      if(d<150){ ctx.beginPath(); ctx.arc(p.x,p.y,2+(1-d/150)*2,0,6.283); ctx.fillStyle=`rgba(255,197,49,${.9*(1-d/150)})`; ctx.fill(); }
+      else if((p.ph*100|0)%23===0){ ctx.beginPath(); ctx.arc(p.x,p.y,1.6,0,6.283); ctx.fillStyle='rgba(143,211,246,.55)'; ctx.fill(); }
+    }
+  }
+  const frame = t => { if(!visible){raf=0;return;} draw(t); raf=requestAnimationFrame(frame); };
+  const start = () => { if(!reduce && !raf) raf=requestAnimationFrame(frame); };
+
+  build(); draw(0);
+  window.addEventListener('resize',()=>{build();draw(0);});
+  hero.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+  hero.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-9999;});
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting && document.body.dataset.view==='home'; if(visible) start();},{threshold:0}).observe(hero);
+  document.addEventListener('visibilitychange',()=>{visible=!document.hidden && document.body.dataset.view==='home'; if(visible) start();});
+  window.__meshWake = ()=>{ build(); draw(0); visible=true; start(); };
+}
+
+/* ---------- peta proyek ---------- */
+const INDO = [[-11.6,94.5],[6.4,141.5]];
+let map, layerPins, domain, mapReady=false, markers={}, state={sel:null,filter:'Semua'};
+
+function pinIcon(){ return L.divIcon({className:'pinwrap',html:'<span class="pin"></span>',iconSize:[18,18],iconAnchor:[9,9]}); }
+function shown(){ return PROJ.filter(p=>state.filter==='Semua'||p.category===state.filter); }
+
+function initMap(){
+  if(mapReady){ map.invalidateSize(); return; }
+  map = L.map('map',{scrollWheelZoom:false,minZoom:3,maxZoom:12,zoomSnap:.25,maxBounds:[[-18,90],[12,146]],maxBoundsViscosity:.9});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
+    attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+  map.fitBounds(INDO,{padding:[8,8]});
+  layerPins = L.layerGroup().addTo(map);
+  PROJ.forEach(p=>{
+    const m = L.marker([p.lat,p.lng],{icon:pinIcon(),title:p.title,keyboard:true}).bindTooltip(esc(p.title),{direction:'top',offset:[0,-12]});
+    m.on('click',()=>{ location.hash='#/proyek/'+p.id; });
+    markers[p.id]=m;
+  });
+  mapReady=true;
+  applyFilter();
+}
+
+function applyFilter(){
+  if(!mapReady) return;
+  layerPins.clearLayers();
+  shown().forEach(p=>layerPins.addLayer(markers[p.id]));
+  markSelected();
+}
+function markSelected(){
+  Object.entries(markers).forEach(([id,m])=>{ const el=m.getElement&&m.getElement(); if(el){ const s=el.querySelector('.pin'); if(s) s.classList.toggle('sel',id===state.sel); }});
+}
+function clearDomain(){ if(domain){ map.removeLayer(domain); domain=null; } }
+function drawDomain(p){
+  clearDomain();
+  const [[s,w],[n,e]] = p.bounds, nx=12, ny=8, lines=[];
+  for(let i=0;i<=nx;i++){ const x=w+(e-w)*i/nx; lines.push([[s,x],[n,x]]); }
+  for(let j=0;j<=ny;j++){ const y=s+(n-s)*j/ny; lines.push([[y,w],[y,e]]); }
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+    lines.push([[s+(n-s)*j/ny,w+(e-w)*i/nx],[s+(n-s)*(j+1)/ny,w+(e-w)*(i+1)/nx]]);
+  }
+  domain = L.layerGroup([
+    L.polyline(lines,{color:'#e8aa0a',weight:1,opacity:.75,interactive:false}),
+    L.rectangle(p.bounds,{color:'#0a2a5e',weight:2,dashArray:'7 6',fillColor:'#1fa0e0',fillOpacity:.1,interactive:false})
+  ]).addTo(map);
+}
+
+/* ---------- panel ---------- */
+function renderFilters(){
+  const all = [['Semua',PROJ.length]].concat(CATS.map(c=>[c.name,PROJ.filter(p=>p.category===c.name).length]));
+  $('#filters').innerHTML = all.map(([n,c])=>`<button class="chip ${state.filter===n?'on':''}" data-f="${esc(n)}">${esc(n)} <em>${c}</em></button>`).join('');
+}
+function renderList(){
+  const list = shown();
+  $('#panel').innerHTML = `<div class="phead"><b>Daftar Proyek</b><small>${list.length} proyek</small></div>` +
+    (list.length ? list.map(p=>{
+      const c = catOf(p.category);
+      return `<button class="pcard" data-id="${esc(p.id)}"><span class="pc-ic">${icon(c.icon,20)}</span><span class="pc-body"><b>${esc(p.title)}</b><small>${icon('pin',13)}${esc(p.region)} · ${esc(p.province)}</small><span class="tags"><i class="st ${stCls(p.status)}">${esc(p.status)}</i><i>${esc(p.year)}</i><i>${esc(p.category)}</i></span></span></button>`;
+    }).join('') : '<div class="empty">Belum ada proyek pada bidang ini.</div>');
+}
+function renderDetail(p){
+  const c = catOf(p.category);
+  const tasks = (p.tasks||[]).map(t=>`<li>${esc(typeof t==='string'?t:t.t)}</li>`).join('');
+  const outs = (p.outputs||[]).map(o=>`<li><span class="bd">${esc(o.type||'Output')}</span>${esc(o.name)}${o.href?`<a href="${esc(o.href)}" target="_blank" rel="noopener" aria-label="Buka">${icon('link',18)}</a>`:''}</li>`).join('');
+  const tools = (p.tools||[]).map(t=>`<i>${esc(t)}</i>`).join('');
+  $('#panel').innerHTML = `
+    <button class="back" id="back">${icon('arrow',16).replace('<svg','<svg style="transform:rotate(180deg)"')} Semua proyek</button>
+    <div class="d-top"><span class="catbadge">${icon(c.icon,14)}${esc(p.category)}</span><i class="st ${stCls(p.status)}">${esc(p.status)}</i>${p.contoh?'<i class="ex">Data contoh</i>':''}</div>
+    <h3>${esc(p.title)}</h3>
+    <div class="loc">${icon('pin',16)}${esc(p.region)}, ${esc(p.province)}</div>
+    <div class="meta"><div><small>Tahun</small><b>${esc(p.year)}</b></div><div><small>Resolusi grid</small><b>${esc(p.grid||'-')}</b></div><div><small>Output</small><b>${(p.outputs||[]).length} berkas</b></div></div>
+    <h4>Ringkasan</h4><p class="sum">${esc(p.summary)}</p>
+    <h4>Tugas</h4><ol class="tasks">${tasks}</ol>
+    <h4>Output</h4><ul class="outs">${outs}</ul>
+    <h4>Perangkat lunak</h4><div class="tools">${tools}</div>
+    <p class="note">Garis kuning pada peta menunjukkan batas domain model beserta jaring mesh ilustrasinya.</p>`;
+  $('#panel').scrollTop = 0;
+}
+
+function showAll(){
+  state.sel=null; renderFilters(); renderList();
+  if(mapReady){ clearDomain(); markSelected(); map.flyToBounds(INDO,{padding:[8,8],duration:.8}); }
+}
+function showProject(id){
+  const p = byId[id]; if(!p){ showAll(); return; }
+  state.sel=id; renderFilters(); renderDetail(p);
+  if(mapReady){ drawDomain(p); markSelected(); map.flyToBounds(p.bounds,{padding:[36,36],maxZoom:9,duration:.9}); }
+  if(window.innerWidth<=960) $('#panel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+document.addEventListener('click',e=>{
+  const f = e.target.closest('[data-f]'); if(f){ state.filter=f.dataset.f; renderFilters(); applyFilter(); if(state.sel && byId[state.sel].category!==state.filter && state.filter!=='Semua'){ location.hash='#/proyek'; } else if(!state.sel){ renderList(); } return; }
+  const c = e.target.closest('.pcard'); if(c){ location.hash='#/proyek/'+c.dataset.id; return; }
+  if(e.target.closest('#back')){ location.hash='#/proyek'; return; }
+  if(e.target.closest('#menuBtn')){ $('#nav').classList.toggle('open'); return; }
+  if(e.target.closest('#links a')) $('#nav').classList.remove('open');
+});
+document.addEventListener('mouseover',e=>{
+  const c = e.target.closest('.pcard'); $$('.pcard.hot').forEach(x=>x!==c&&x.classList.remove('hot'));
+  if(c){ c.classList.add('hot'); const m=markers[c.dataset.id]; if(m&&m.getTooltip&&!m.isTooltipOpen) m.openTooltip&&m.openTooltip(); }
+});
+
+/* ---------- router ---------- */
+let current=null;
+function setActive(k){ $$('#links a').forEach(a=>a.classList.toggle('active',a.dataset.k===k)); }
+function route(){
+  const raw = (location.hash||'#/').replace(/^#\/?/,''), [path,qs] = raw.split('?'), seg = path.split('/').filter(Boolean);
+  const view = seg[0]==='proyek' ? 'proyek' : 'home';
+  const changed = view!==current; current=view; document.body.dataset.view=view;
+  $('#nav').classList.remove('open');
+  if(view==='proyek'){
+    setActive('proyek');
+    const k = new URLSearchParams(qs||'').get('k');
+    if(k && (CATS.some(c=>c.name===k))){ state.filter=k; }
+    else if(!qs && changed && !seg[1]) state.filter='Semua';
+    $('#demo').hidden = !PROJ.some(p=>p.contoh);
+    if(changed) window.scrollTo(0,0);
+    initMap(); applyFilter();
+    setTimeout(()=>{ map.invalidateSize(); seg[1] ? showProject(seg[1]) : showAll(); },40);
+  } else {
+    if(changed){ window.__meshWake && window.__meshWake(); }
+    const id = seg[0];
+    if(id && document.getElementById(id) && ['tentang','fokus','kontak','kegiatan'].includes(id)){
+      requestAnimationFrame(()=>document.getElementById(id).scrollIntoView({behavior:changed?'auto':'smooth'}));
+    } else if(changed || !id){ window.scrollTo(0,0); }
+    spy();
+  }
+}
+function spy(){
+  if(current!=='home') return;
+  let cur='home';
+  for(const id of ['tentang','fokus','kegiatan','kontak']){
+    const el=document.getElementById(id);
+    if(el && el.getBoundingClientRect().top<180) cur = id==='kegiatan'?'fokus':id;
+  }
+  setActive(cur);
+}
+let tick=false;
+window.addEventListener('scroll',()=>{ if(tick) return; tick=true; requestAnimationFrame(()=>{spy();tick=false;}); },{passive:true});
+window.addEventListener('resize',()=>{ if(mapReady&&current==='proyek') map.invalidateSize(); });
+window.addEventListener('hashchange',route);
+
+renderHome(); initMesh(); route();
+})();
+</script>
+</body>
+</html>
